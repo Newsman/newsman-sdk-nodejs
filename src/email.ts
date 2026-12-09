@@ -15,6 +15,9 @@ import { InvalidArgumentError } from './errors.ts';
 import type { ApiCaller, RequestOptions } from './generated/api.ts';
 import { type SendResult, type TransactionalEvent, TransactionalAction } from './types.ts';
 
+/** The most people in Cc that NewsMAN takes. */
+export const MAX_CC = 50;
+
 export interface EmailAddress {
     email: string;
     name?: string;
@@ -71,11 +74,36 @@ export interface EmailMessage {
     params?: Record<string, unknown>;
     /** Extra headers, name => value. */
     headers?: Record<string, string>;
-    replyTo?: string;
+    /** The address that replies go to (the Reply-To header): an address, or an address with a name. */
+    replyTo?: string | EmailAddress;
+    /**
+     * People in Cc, at most 50. Every copy of the message shows them in its Cc header, and they
+     * get a copy of their own with the copy of each recipient: with two recipients, two copies.
+     */
+    cc?: string | EmailAddress | readonly (string | EmailAddress)[];
     /** Addresses that get a hidden copy of every message. */
     bcc?: string | readonly string[];
     attachments?: readonly EmailAttachment[];
     images?: readonly EmailImage[];
+}
+
+/**
+ * The recipients and the people in Cc of a message written for an ordinary mail server, the
+ * way NewsMAN can deliver it: with one recipient the people in Cc are a real Cc; with several
+ * recipients (or none) they are recipients too, each with a copy of their own, so that nobody
+ * gets the message twice.
+ *
+ *     buildEmail({ from, subject, text, ...toAndCc(message.to, message.cc) });
+ */
+export function toAndCc(
+    to: readonly (string | EmailAddress)[],
+    cc: readonly (string | EmailAddress)[] = [],
+): { to: (string | EmailAddress)[]; cc?: (string | EmailAddress)[] } {
+    if (to.length === 1 && cc.length > 0) {
+        return { to: [...to], cc: [...cc] };
+    }
+
+    return { to: [...to, ...cc] };
 }
 
 /** An email message turned into the parameters of the API. */
@@ -154,6 +182,38 @@ export function buildEmail(email: EmailMessage): BuiltEmail {
         message.template_engine = email.templateEngine;
     }
 
+    const cc =
+        email.cc === undefined
+            ? []
+            : typeof email.cc === 'string' || !Array.isArray(email.cc)
+              ? [email.cc as string | EmailAddress]
+              : (email.cc as readonly (string | EmailAddress)[]);
+    if (cc.length > 0) {
+        const unique = new Map<string, { email: string; name: string }>();
+        for (const entry of cc) {
+            const person: EmailAddress = typeof entry === 'string' ? { email: entry } : entry;
+            const built = {
+                email: address(person?.email),
+                name: line(person.name ?? '', 'The Cc name'),
+            };
+            unique.set(built.email.toLowerCase(), built);
+        }
+        if (unique.size > MAX_CC) {
+            throw new InvalidArgumentError(`An email may have at most ${MAX_CC} people in Cc.`);
+        }
+        message.cc = [...unique.values()];
+    }
+
+    if (email.replyTo !== undefined) {
+        const replyTo: EmailAddress =
+            typeof email.replyTo === 'string' ? { email: email.replyTo } : email.replyTo;
+        message.replyto_email = address(replyTo?.email);
+        const name = line(replyTo.name ?? '', 'The reply-to name');
+        if (name !== '') {
+            message.replyto_name = name;
+        }
+    }
+
     const bcc =
         email.bcc === undefined ? [] : typeof email.bcc === 'string' ? [email.bcc] : email.bcc;
     if (bcc.length > 0) {
@@ -166,9 +226,6 @@ export function buildEmail(email: EmailMessage): BuiltEmail {
             throw new InvalidArgumentError('The header name is not valid.');
         }
         headers[name] = line(String(value), 'The header value');
-    }
-    if (email.replyTo !== undefined) {
-        headers['Reply-To'] = address(email.replyTo);
     }
     if (Object.keys(headers).length > 0) {
         // NewsMAN takes the headers as a list of name and value, not as a map.

@@ -23,7 +23,7 @@ const results = await mailer.send({
     html: '<p>Thank you for order {{order}}.</p>',
     text: 'Thank you for order {{order}}.',
     templateEngine: 'handlebars',
-    replyTo: 'support@example.org',
+    replyTo: { email: 'support@example.org', name: 'Support' },
 });
 
 for (const result of results) {
@@ -45,7 +45,12 @@ for (const result of results) {
   `template: 'id'`, or `htmlTemplate` and `textTemplate`. A message with both a body and a
   stored template is refused.
 - `bcc` is one address or a list of addresses that get a hidden copy. `headers` is an object of
-  extra headers, name and value.
+  extra headers, name and value. `replyTo` is an address, or `{ email, name }`.
+- `cc` is one person or a list (at most 50), each an address or `{ email, name }`. Every copy
+  shows them in its Cc header, and each copy goes to them too: with two recipients they get two
+  copies. For a message written for an ordinary mail server, `...toAndCc(to, cc)` makes a real
+  Cc when there is one recipient and adds the people in Cc as recipients when there are
+  several, so that nobody gets the message twice.
 - Subject, names and header values must be single lines.
 - A message that is incomplete or not valid (no sender, no recipient, no subject, no body, an
   address that is not one) throws an `InvalidArgumentError`, and nothing is sent.

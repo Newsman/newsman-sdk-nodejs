@@ -34,6 +34,8 @@ export {
     SendStatus,
     TransactionalMailer,
     buildEmail,
+    MAX_CC,
+    toAndCc,
     type BuiltEmail,
     type EmailAddress,
     type EmailAttachment,

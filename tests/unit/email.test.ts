@@ -6,6 +6,8 @@ import {
     InvalidArgumentError,
     TransactionalMailer,
     buildEmail,
+    MAX_CC,
+    toAndCc,
     type EmailMessage,
 } from '../../src/index.ts';
 import { attachmentFromFile } from '../../src/node.ts';
@@ -59,7 +61,8 @@ describe('building an email', () => {
             ...base,
             templateEngine: 'handlebars',
             headers: { 'X-Order': '1042' },
-            replyTo: 'help@example.org',
+            replyTo: { email: 'help@example.org', name: 'Help desk' },
+            cc: ['boss@example.org', { email: 'team@example.org', name: 'Team' }],
             bcc: ['audit@example.org', 'audit@example.org', 'boss@example.org'],
             attachments: [
                 { name: 'a.txt', content: 'héllo' },
@@ -86,11 +89,14 @@ describe('building an email', () => {
             subject: 'Your order {{order}}',
             html: '<p>Thank you for order {{order}}.</p>',
             template_engine: 'handlebars',
-            bcc: ['audit@example.org', 'boss@example.org'],
-            headers: [
-                { name: 'X-Order', value: '1042' },
-                { name: 'Reply-To', value: 'help@example.org' },
+            cc: [
+                { email: 'boss@example.org', name: '' },
+                { email: 'team@example.org', name: 'Team' },
             ],
+            replyto_email: 'help@example.org',
+            replyto_name: 'Help desk',
+            bcc: ['audit@example.org', 'boss@example.org'],
+            headers: [{ name: 'X-Order', value: '1042' }],
             images: [{ name: 'logo', cid: 'logo', content_type: 'image/png', content: 'iVBORw==' }],
             attachments: [
                 { name: 'a.txt', content_type: 'application/octet-stream', content: 'aMOpbGxv' },
@@ -145,6 +151,21 @@ describe('building an email', () => {
         ['two addresses in one', { to: 'a@example.org, b@example.org' }, /address is not valid/],
         ['a hidden copy that is not an address', { bcc: ['nobody'] }, /address is not valid/],
         ['a reply address that is not an address', { replyTo: 'x' }, /address is not valid/],
+        [
+            'a line break in the reply-to name',
+            { replyTo: { email: 'a@example.org', name: 'A\nB' } },
+            /single line/,
+        ],
+        [
+            'a Cc that is not an address',
+            { cc: 'a@example.org, b@example.org' },
+            /address is not valid/,
+        ],
+        [
+            'a line break in a Cc name',
+            { cc: [{ email: 'a@example.org', name: 'A\nBcc: x@y.ro' }] },
+            /single line/,
+        ],
         [
             'a subject with a line break',
             { subject: 'Hi\r\nBcc: evil@example.org' },
@@ -325,5 +346,47 @@ describe('an attachment from a file', () => {
 
         expect(error).toBeInstanceOf(InvalidArgumentError);
         expect(error.message).toBe('The file /nonexistent/x.pdf cannot be read.');
+    });
+
+    it('sends one Cc entry per address, the last name kept, and a reply-to without a name alone', () => {
+        const built = buildEmail({
+            ...base,
+            cc: [
+                { email: 'boss@example.org', name: 'The Boss' },
+                'team@example.org',
+                { email: 'BOSS@example.org', name: 'Boss again' },
+            ],
+            replyTo: 'help@example.org',
+        });
+
+        expect(built.message.cc).toEqual([
+            { email: 'BOSS@example.org', name: 'Boss again' },
+            { email: 'team@example.org', name: '' },
+        ]);
+        expect(built.message.replyto_email).toBe('help@example.org');
+        expect(built.message).not.toHaveProperty('replyto_name');
+        expect(built.message).not.toHaveProperty('headers');
+    });
+
+    it('takes at most 50 people in Cc', () => {
+        const cc = Array.from({ length: MAX_CC }, (_, i) => `cc${i}@example.org`);
+        expect(() => buildEmail({ ...base, cc: [...cc, 'cc0@example.org'] })).not.toThrow();
+        expect(() => buildEmail({ ...base, cc: [...cc, 'one-more@example.org'] })).toThrow(
+            /at most 50/,
+        );
+    });
+
+    it('toAndCc makes a real Cc with one recipient only', () => {
+        expect(toAndCc(['ana@example.org'], [{ email: 'boss@example.org', name: 'Boss' }])).toEqual(
+            {
+                to: ['ana@example.org'],
+                cc: [{ email: 'boss@example.org', name: 'Boss' }],
+            },
+        );
+        expect(toAndCc(['ana@example.org', 'dan@example.org'], ['boss@example.org'])).toEqual({
+            to: ['ana@example.org', 'dan@example.org', 'boss@example.org'],
+        });
+        expect(toAndCc([], ['boss@example.org'])).toEqual({ to: ['boss@example.org'] });
+        expect(toAndCc(['ana@example.org'])).toEqual({ to: ['ana@example.org'] });
     });
 });

@@ -30,7 +30,8 @@ First version: it will be released as 1.0.0. Nothing has been tagged or publishe
 - Helpers: subscriber import in batches (an import that stops part-way reports the imports
   already queued, `ImportInterruptedError`), order synchronisation, CSV download as rows or
   to a file.
-- Builders: transactional email and mailer (attachments, inline images, stored templates),
+- Builders: transactional email and mailer (Cc and `toAndCc()`, Bcc, reply-to with a name,
+  attachments, inline images, stored templates),
   remarketing order, the remarketing tracking script for server-rendered pages. The mailer
   also tells what became of a send (`status()`: sent, viewed, bounced, rejected).
 - Types for the answers used most (`Subscriber`, `SubscriberEvent`, `MailingList`,
