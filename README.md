@@ -10,7 +10,7 @@ messages, imports, ecommerce remarketing and webhooks.
 - Works with `import` and with `require`.
 - Node.js 20 or newer.
 
-> Not published on npm yet.
+> Version 1.0.0. Not published on npm yet.
 
 ## Install
 

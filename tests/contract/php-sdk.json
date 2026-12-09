@@ -1,5 +1,5 @@
 {
-    "from": "newsman-sdk-php 1.0.0-dev",
+    "from": "newsman-sdk-php 1.0.0",
     "max_query_string_length": 4096,
     "operations": {
         "abtest.createVariant": {

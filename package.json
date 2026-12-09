@@ -1,6 +1,6 @@
 {
   "name": "@newsman/newsman-sdk",
-  "version": "1.0.0-dev",
+  "version": "1.0.0",
   "description": "JavaScript / Node.js SDK for the NewsMAN API V2: email, SMS and WhatsApp marketing, transactional email, remarketing.",
   "license": "MIT",
   "author": "Newsman (https://www.newsman.app/)",
