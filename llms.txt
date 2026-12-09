@@ -6,13 +6,13 @@ Install with `npm install @newsman/newsman-sdk`. Create a client with `new Newsm
 
 ## Documentation
 
-- [README](README.md): install, first call, paging, errors, settings, the command line tool
-- [Notes for AI agents](AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool and the MCP server
-- [Guide](docs/README.md): one page per subject - subscribers, messages, ecommerce, webhooks, OAuth, command line, AI agents, testing, runtimes
+- [README](https://raw.githubusercontent.com/Newsman/newsman-sdk-nodejs/main/README.md): install, first call, paging, errors, settings, the command line tool
+- [Notes for AI agents](https://raw.githubusercontent.com/Newsman/newsman-sdk-nodejs/main/AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool and the MCP server
+- [Guide](https://raw.githubusercontent.com/Newsman/newsman-sdk-nodejs/main/docs/README.md): one page per subject - subscribers, messages, ecommerce, webhooks, OAuth, command line, AI agents, testing, runtimes
 
 ## API reference
 
-- [Reference pages of the SDK](docs/reference/README.md): one page per namespace; each operation with its JavaScript call, parameters, answer, error codes and what was seen in practice
+- [Reference pages of the SDK](https://raw.githubusercontent.com/Newsman/newsman-sdk-nodejs/main/docs/reference/README.md): one page per namespace; each operation with its JavaScript call, parameters, answer, error codes and what was seen in practice
 - [NewsMAN API V2 documentation](https://api.newsman.app/docs/en): every operation, by namespace
 - [OpenAPI description](https://api.newsman.app/docs/spec/en): the machine-readable source the SDK is generated from
 
