@@ -207,4 +207,25 @@ describe('newsman import', () => {
         expect(run.err).toContain('Too many requests');
         expect(api.requests).toHaveLength(2);
     });
+
+    it('waits no longer than --wait-timeout: below the 5 s between two checks it asks once', async () => {
+        const api = new MockApi().reply(['imp2']).always(() => ({ status: 'running' }));
+        const run = await cli(
+            ['import', '5', join(dir, 'people.jsonl'), '--wait', '--wait-timeout=4', '--json'],
+            { api },
+        );
+
+        expect(run.code).not.toBe(0);
+        expect(json(run.out).statuses.imp2.status).toBe('running');
+        expect(api.requests.filter((r) => r.operation === 'import.status')).toHaveLength(1);
+    }, 3000);
+
+    it('keeps a list id or a segment id that is not a plain whole number as the text it is', async () => {
+        const api = new MockApi().reply(['imp1']);
+        await cli(['import', '007', join(dir, 'people.csv'), '--segment=1e3', '--segment=12'], {
+            api,
+        });
+
+        expect(api.lastRequest!.params).toMatchObject({ list_id: '007', segments: ['1e3', 12] });
+    });
 });

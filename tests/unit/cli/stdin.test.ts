@@ -115,6 +115,28 @@ describe('StreamSource', () => {
 
         await expect(new StreamSource(stream).readLine()).rejects.toThrow('broken pipe');
     });
+    it('gives what was typed when the input ends in the middle of a secret, and null when nothing was', async () => {
+        const typed = new FakeStream(['12', '3'], true);
+        expect(await new StreamSource(typed).readSecret()).toBe('123');
+        expect(typed.raw).toEqual([true, false]);
+
+        const nothing = new FakeStream([], true);
+        expect(await new StreamSource(nothing).readSecret()).toBeNull();
+        expect(nothing.raw).toEqual([true, false]);
+    });
+
+    it('answers null at once to every read after the end, without waiting on the stream', async () => {
+        const stream = new FakeStream(['only\n']);
+        const source = new StreamSource(stream);
+        expect(await source.readLine()).toBe('only');
+        expect(await source.readLine()).toBeNull();
+
+        stream.resume = () => {
+            throw new Error('The stream is read again after its end.');
+        };
+        expect(await source.readLine()).toBeNull();
+        expect(await source.readAll()).toBe('');
+    });
 });
 
 describe('textSource', () => {

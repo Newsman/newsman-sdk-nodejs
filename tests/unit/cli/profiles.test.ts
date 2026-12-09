@@ -124,6 +124,15 @@ describe('newsman login', () => {
         expect(run.err).toContain(message);
         expect(existsSync(path)).toBe(false);
     });
+
+    it('checks the token with the usual retries: a busy NewsMAN does not stop the login', async () => {
+        const api = lists().replyRaw(503, 'busy', { 'content-type': 'text/plain' });
+        const run = await cli(['login', `--token=${TOKEN}`], { env, api });
+
+        expect(run.code).toBe(0);
+        expect(api.requests.map((r) => r.operation)).toEqual(['list.all', 'list.all']);
+        expect(new ProfileStore(path).get('default')?.token).toBe(TOKEN);
+    });
 });
 
 describe('saved profiles', () => {
@@ -289,6 +298,31 @@ describe('the profile file', () => {
         const run = await cli(['profiles'], { env });
 
         expect(run.out).toBe(`No profile is saved in ${path}. Run "newsman login".\n`);
+    });
+
+    it('reads a file edited by hand into another shape: what is not a profile is left out', () => {
+        mkdirSync(join(path, '..'), { recursive: true });
+        writeFileSync(
+            path,
+            JSON.stringify({
+                default_profile: 7,
+                profiles: {
+                    good: { token: TOKEN, endpoint: 5, read_only: 'yes' },
+                    empty: { token: '' },
+                    number: { token: 12 },
+                    text: 'not a profile',
+                    none: null,
+                },
+            }),
+        );
+        const store = new ProfileStore(path);
+
+        expect(store.all()).toEqual({ good: { token: TOKEN, endpoint: '', read_only: false } });
+        expect(store.defaultName).toBe('default');
+
+        writeFileSync(path, JSON.stringify({ profiles: ['a', 'b'], default_profile: '' }));
+        expect(new ProfileStore(path).all()).toEqual({});
+        expect(new ProfileStore(path).defaultName).toBe('default');
     });
 });
 
