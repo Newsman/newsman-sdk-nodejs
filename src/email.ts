@@ -204,6 +204,12 @@ export function buildEmail(email: EmailMessage): BuiltEmail {
         message.cc = [...unique.values()];
     }
 
+    const bcc =
+        email.bcc === undefined ? [] : typeof email.bcc === 'string' ? [email.bcc] : email.bcc;
+    if (bcc.length > 0) {
+        message.bcc = [...new Set(bcc.map((entry) => address(entry)))];
+    }
+
     if (email.replyTo !== undefined) {
         const replyTo: EmailAddress =
             typeof email.replyTo === 'string' ? { email: email.replyTo } : email.replyTo;
@@ -214,16 +220,14 @@ export function buildEmail(email: EmailMessage): BuiltEmail {
         }
     }
 
-    const bcc =
-        email.bcc === undefined ? [] : typeof email.bcc === 'string' ? [email.bcc] : email.bcc;
-    if (bcc.length > 0) {
-        message.bcc = [...new Set(bcc.map((entry) => address(entry)))];
-    }
-
     const headers: Record<string, string> = {};
     for (const [name, value] of Object.entries(email.headers ?? {})) {
         if (!/^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/.test(name)) {
             throw new InvalidArgumentError('The header name is not valid.');
+        }
+        if (email.replyTo !== undefined && name.toLowerCase() === 'reply-to') {
+            // The replyTo of the email replaces a Reply-To header given by hand.
+            continue;
         }
         headers[name] = line(String(value), 'The header value');
     }

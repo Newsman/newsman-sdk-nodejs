@@ -389,4 +389,30 @@ describe('an attachment from a file', () => {
         expect(toAndCc([], ['boss@example.org'])).toEqual({ to: ['boss@example.org'] });
         expect(toAndCc(['ana@example.org'])).toEqual({ to: ['ana@example.org'] });
     });
+
+    it('sends the keys in the order of the other SDKs, and replyTo replaces a Reply-To header given by hand', () => {
+        const built = buildEmail({
+            ...base,
+            templateEngine: 'handlebars',
+            headers: { 'reply-to': 'old@example.org', 'X-A': '1' },
+            replyTo: { email: 'new@example.org', name: 'New' },
+            cc: 'boss@example.org',
+            bcc: 'audit@example.org',
+        });
+
+        expect(Object.keys(built.message)).toEqual([
+            'from_name',
+            'from_email',
+            'subject',
+            'html',
+            'template_engine',
+            'cc',
+            'bcc',
+            'replyto_email',
+            'replyto_name',
+            'headers',
+        ]);
+        expect(built.message.headers).toEqual([{ name: 'X-A', value: '1' }]);
+        expect(built.message.replyto_email).toBe('new@example.org');
+    });
 });
