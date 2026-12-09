@@ -1,0 +1,36 @@
+name: Publish to npm
+
+# Runs when a release is published on GitHub. It publishes with npm's "trusted publishing":
+# GitHub proves to npm which repository and workflow is publishing, so no npm password or token
+# is stored anywhere. Before the first run, the owner of the @newsman scope on npm has to name
+# this repository and this file (publish.yml) as a trusted publisher of the package.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Check, build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@11
+      - name: The tag is the version of the package
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "The release tag $GITHUB_REF_NAME does not match the package version $version." >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm publish --access public

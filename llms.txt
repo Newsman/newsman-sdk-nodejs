@@ -1,0 +1,21 @@
+# NewsMAN JavaScript / Node.js SDK
+
+> JavaScript / TypeScript library (Node.js 20+, Bun, Deno; no dependencies) for the NewsMAN API V2: email, SMS and WhatsApp marketing - lists, subscribers, segments, newsletters, transactional messages, imports, ecommerce remarketing, webhooks and OAuth. It ships a command line tool (`newsman`) and an MCP server (`newsman mcp`).
+
+Install with `npm install @newsman/newsman-sdk`. Create a client with `new Newsman('<user id>-<api key>')` and call `await newsman.<namespace>.<method>({ ...parameters by their API names })`, for example `await newsman.list.all()`. Operation names and parameters must be looked up, not guessed: run `npx newsman list-methods` and `npx newsman describe <namespace.method>`.
+
+## Documentation
+
+- [README](README.md): install, first call, paging, errors, settings, the command line tool
+- [Notes for AI agents](AGENTS.md): calling conventions, helpers, traps, safety rules, the command line tool and the MCP server
+- [Guide](docs/README.md): one page per subject - subscribers, messages, ecommerce, webhooks, OAuth, command line, AI agents, testing, runtimes
+
+## API reference
+
+- [Reference pages of the SDK](docs/reference/README.md): one page per namespace; each operation with its JavaScript call, parameters, answer, error codes and what was seen in practice
+- [NewsMAN API V2 documentation](https://api.newsman.app/docs/en): every operation, by namespace
+- [OpenAPI description](https://api.newsman.app/docs/spec/en): the machine-readable source the SDK is generated from
+
+## Optional
+
+- `describeOperation(id)` from `@newsman/newsman-sdk/reference`: summary, parameters, answer, error codes, rate limit, paging and notes of an operation, as data

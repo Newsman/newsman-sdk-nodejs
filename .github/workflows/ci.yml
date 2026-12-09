@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags-ignore: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '24', '26']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      # The same npm everywhere; "npm ci" installs exactly the versions of package-lock.json.
+      - run: npm install -g npm@11
+      - run: npm ci
+      # The unit suite never leaves the machine: a mock in place of fetch. The live suite
+      # (npm run test:live) needs an account and runs by hand.
+      - run: npm test
+
+  quality:
+    name: Coding standard, types, generated code, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm install -g npm@11
+      - run: npm ci
+      - name: Generated code is up to date
+        run: npm run generate:check
+      - name: Reference pages are up to date
+        run: npm run reference:check
+      - name: Coding standard
+        run: npm run format:check && npm run lint
+      - name: Types
+        run: npm run types
+      - name: Build
+        run: npm run build
+      - name: The package is put together correctly
+        run: npm run package:check
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
+
+  # The test tools need Node 22; the package itself runs on Node 20. The built package is run
+  # there with nothing but Node.
+  oldest:
+    name: Built package on Node 20
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: node tests/smoke/smoke.mjs
+
+  # The same built package on the other runtimes the SDK names as supported.
+  bun:
+    name: Built package on Bun
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: bun tests/smoke/smoke.mjs
+
+  deno:
+    name: Built package on Deno
+    runs-on: ubuntu-latest
+    needs: quality
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - run: deno run --allow-all tests/smoke/smoke.mjs

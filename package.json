@@ -1,0 +1,145 @@
+{
+  "name": "@newsman/newsman-sdk",
+  "version": "1.0.0-dev",
+  "description": "JavaScript / Node.js SDK for the NewsMAN API V2: email, SMS and WhatsApp marketing, transactional email, remarketing.",
+  "license": "MIT",
+  "author": "Newsman (https://www.newsman.app/)",
+  "homepage": "https://www.newsman.app/",
+  "keywords": [
+    "newsman",
+    "sdk",
+    "api",
+    "email",
+    "newsletter",
+    "sms",
+    "transactional",
+    "remarketing",
+    "mcp"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.cts",
+  "bin": {
+    "newsman": "./dist/bin.js"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./browser": {
+      "import": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "require": {
+        "types": "./dist/browser.d.cts",
+        "default": "./dist/browser.cjs"
+      }
+    },
+    "./node": {
+      "import": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "require": {
+        "types": "./dist/node.d.cts",
+        "default": "./dist/node.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./reference": {
+      "import": {
+        "types": "./dist/reference.d.ts",
+        "default": "./dist/reference.js"
+      },
+      "require": {
+        "types": "./dist/reference.d.cts",
+        "default": "./dist/reference.cjs"
+      }
+    },
+    "./mcp": {
+      "import": {
+        "types": "./dist/mcp.d.ts",
+        "default": "./dist/mcp.js"
+      },
+      "require": {
+        "types": "./dist/mcp.d.cts",
+        "default": "./dist/mcp.cjs"
+      }
+    },
+    "./cli": {
+      "import": {
+        "types": "./dist/cli.d.ts",
+        "default": "./dist/cli.js"
+      },
+      "require": {
+        "types": "./dist/cli.d.cts",
+        "default": "./dist/cli.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "AGENTS.md",
+    "llms.txt",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "generate": "node tools/generate.ts",
+    "generate:check": "node tools/generate.ts --check",
+    "reference": "node tools/generate-reference.ts",
+    "reference:check": "node tools/generate-reference.ts --check",
+    "types": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run generate:check && npm run reference:check && npm run format:check && npm run lint && npm run types && npm run test && npm run build && npm run test:smoke && npm run package:check",
+    "spec:check": "node tools/spec-update.ts",
+    "test:smoke": "node tests/smoke/smoke.mjs",
+    "package:check": "publint && attw --pack . --profile node16"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.12.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.2",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.8",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Newsman/newsman-sdk-nodejs.git"
+  }
+}
